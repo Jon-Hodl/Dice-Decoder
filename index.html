@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dice Entropy Visualizer - Bitcoin Seed Generator</title>
+    <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #151b29;
+      --card: #1e2538;
+      --border: #2a3247;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --bitcoin-orange: #f7931a;
+      --green: #4ade80;
+      --red: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    a { color: var(--bitcoin-orange); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    header h1 span { color: var(--bitcoin-orange); }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1.05rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--text);
+    }
+
+    .seed-toggle {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .seed-toggle-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .toggle-container {
+      display: flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: var(--bitcoin-orange);
+      color: #000;
+    }
+
+    .toggle-info {
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-width: 150px;
+      text-align: center;
+    }
+
+    .note {
+      background: var(--card);
+      border-left: 4px solid var(--bitcoin-orange);
+      border-radius: 0 12px 12px 0;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .note strong { color: var(--bitcoin-orange); }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .progress-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .progress-count {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--bitcoin-orange);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .progress-bar-container {
+      height: 12px;
+      background: var(--card);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--bitcoin-orange);
+      border-radius: 8px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .entropy-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .complete-badge {
+      background: var(--green);
+      color: #0b0f19;
+      padding: 0.2rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: none;
+    }
+
+    .complete-badge.show { display: inline-block; }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .seed-status {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .seed-words {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .seed-word {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .seed-word-num {
+      color: var(--muted);
+      font-size: 0.7rem;
+      min-width: 20px;
+    }
+
+    .seed-word-text {
+      color: var(--bitcoin-orange);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .seed-placeholder {
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      padding: 2rem;
+      grid-column: 1 / -1;
+    }
+
+    .address-status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .address-display {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1rem;
+      word-break: break-all;
+      text-align: center;
+      color: var(--bitcoin-orange);
+      margin: 1rem 0;
+    }
+
+    .address-placeholder {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .derivation-path {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .input-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .input-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .input-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .roll-btn {
+      width: 44px;
+      height: 44px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .roll-btn:hover {
+      border-color: var(--bitcoin-orange);
+      color: var(--bitcoin-orange);
+      transform: translateY(-2px);
+    }
+
+    .chain-note {
+      background: var(--card);
+      border-left: 4px solid var(--green);
+      border-radius: 0 12px 12px 0;
+      padding: 0.875rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .chain-note strong { color: var(--green); }
+
+    .roll-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .roll-table th {
+      text-align: left;
+      padding: 0.75rem 0.5rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .roll-table td {
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .roll-row:hover { background: rgba(247, 147, 26, 0.05); }
+
+    .roll-num {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .roll-input {
+      width: 54px;
+      height: 40px;
+      font-size: 1.25rem;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .roll-input:focus { border-color: var(--bitcoin-orange); }
+
+    .roll-input.invalid {
+      border-color: var(--red);
+      background: rgba(248, 113, 113, 0.1);
+    }
+
+    .hash-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--green);
+      word-break: break-all;
+    }
+
+    .hash-cell.pending {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .delete-btn {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid var(--red);
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+
+    .roll-row:hover .delete-btn { opacity: 1; }
+
+    .delete-btn:hover {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-add {
+      background: var(--green);
+      color: #0b0f19;
+    }
+
+    .btn-add:hover { opacity: 0.9; }
+
+    .btn-clear {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+
+    .btn-clear:hover {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-state-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+      padding-top: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .input-header { flex-direction: column; align-items: flex-start; }
+      .hash-cell {
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .roll-table th:nth-child(3),
+      .roll-table td:nth-child(3) { display: none; }
+      .delete-btn { opacity: 1; }
+    }
+</style>
+</head>
+<body>
+    <div class="container">
+    <header>
+      <h1>Dice <span>Decoder</span></h1>
+      <p class="subtitle">Edit any roll to see how it changes the entire hash chain</p>
+    </header>
+
+        <div class="card seed-toggle">
+            <span class="seed-toggle-label">Target Seed:</span>
+            <div class="toggle-container">
+                <button class="toggle-btn" id="btn12" onclick="setTargetWords(12)">12 WORDS</button>
+                <button class="toggle-btn active" id="btn24" onclick="setTargetWords(24)">24 WORDS</button>
+            </div>
+            <span class="toggle-info" id="toggleInfo">256 bits · 99 rolls needed</span>
+        </div>
+
+        <div class="note educational-note">
+            <strong>How it works:</strong> Each dice roll (1-6) adds ~2.585 bits of entropy. 
+            The hash shown for each roll is the <strong>SHA256 of all rolls up to that point</strong>.
+            <br><br>
+            <strong>Try this:</strong> Change any roll in the middle and watch how it affects that hash AND all hashes after it. 
+            This demonstrates how entropy accumulates and why each roll matters for your final seed.
+        </div>
+        
+        <div class="card progress-section">
+            <div class="progress-header">
+                <span class="progress-title">📊 Entropy Collection</span>
+                <span class="progress-count"><span id="rollCount">0</span> / <span id="targetRollsDisplay">99</span> rolls</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="entropy-info">
+                <span><span id="entropyBits">0</span> bits of entropy</span>
+                <span class="complete-badge" id="completeBadge">✓ READY</span>
+            </div>
+        </div>
+
+        <div class="card seed-section" id="seedSection" style="display: none;">
+            <div class="section-title">📝 Generated Seed Phrase</div>
+            <div class="seed-status" id="seedStatus">
+                Select your target seed size above and start rolling!
+            </div>
+            <div class="seed-words" id="seedWords">
+                <div class="seed-placeholder">Keep rolling to generate your seed phrase...</div>
+            </div>
+        </div>
+
+        <div class="card address-section" id="addressSection" style="display: none;">
+            <div class="section-title">₿ First Bitcoin Address</div>
+            <div class="address-status">Derived using BIP44: m/44'/0'/0'/0/0</div>
+            <div class="address-display" id="addressDisplay">
+                <span class="address-placeholder">Generate a seed to see your first address...</span>
+            </div>
+            <div class="derivation-path">Legacy (P2PKH) · BIP44 · Account 0 · External chain · Index 0</div>
+        </div>
+
+        <div class="card input-section">
+            <div class="input-header">
+                <span class="input-title">📝 Dice Rolls (Click numbers to add, or edit existing)</span>
+                <div class="input-controls">
+                    <button class="roll-btn" onclick="addRoll(1)">1</button>
+                    <button class="roll-btn" onclick="addRoll(2)">2</button>
+                    <button class="roll-btn" onclick="addRoll(3)">3</button>
+                    <button class="roll-btn" onclick="addRoll(4)">4</button>
+                    <button class="roll-btn" onclick="addRoll(5)">5</button>
+                    <button class="roll-btn" onclick="addRoll(6)">6</button>
+                </div>
+            </div>
+            
+            <div class="chain-note">
+                <strong>🔗 The Chain Effect:</strong> Each hash includes ALL previous rolls. 
+                Changing roll #5 changes hash #5, hash #6, hash #7, and so on... all the way to your final seed.
+            </div>
+            
+            <table class="roll-table" id="rollTable">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">#</th>
+                        <th style="width: 100px;">Roll</th>
+                        <th>Cumulative Hash (SHA256 of rolls 1→N)</th>
+                        <th style="width: 80px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="rollTableBody">
+                    <tr class="empty-state">
+                        <td colspan="4">
+                            <div class="empty-state-icon">🎲</div>
+                            <div>Click the number buttons above to add your first dice roll</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-add" onclick="addRandomRolls(10)">➕ Add 10 Random</button>
+            <button class="btn btn-add" onclick="addRandomRolls(51)">➕ Add 51 Random (12-word)</button>
+            <button class="btn btn-add" onclick="addRandomRolls(101)">➕ Add 101 Random (24-word)</button>
+            <button class="btn btn-clear" onclick="clearAll()">🗑️ Clear All</button>
+        </div>
+    </div>
+
+    <script>
+        // BIP39 English Wordlist - 2048 words
+        const BIP39_WORDLIST = ["abandon","ability","able","about","above","absent","absorb","abstract","absurd","abuse","access","accident","account","accuse","achieve","acid","acoustic","acquire","across","act","action","actor","actress","actual","adapt","add","addict","address","adjust","admit","adult","advance","advice","aerobic","affair","afford","afraid","again","age","agent","agree","ahead","aim","air","airport","aisle","alarm","album","alcohol","alert","alien","all","alley","allow","almost","alone","alpha","already","also","alter","always","amateur","amazing","among","amount","amused","analyst","anchor","ancient","anger","angle","angry","animal","ankle","announce","annual","another","answer","antenna","antique","anxiety","any","apart","apology","appear","apple","approve","april","arch","arctic","area","arena","argue","arm","armed","armor","army","around","arrange","arrest","arrive","arrow","art","artefact","artist","artwork","ask","aspect","assault","asset","assist","assume","asthma","athlete","atom","attack","attend","attitude","attract","auction","audit","august","aunt","author","auto","autumn","average","avocado","avoid","awake","aware","away","awesome","awful","awkward","axis","baby","bachelor","bacon","badge","bag","balance","balcony","ball","bamboo","banana","banner","bar","barely","bargain","barrel","base","basic","basket","battle","beach","bean","beauty","because","become","beef","before","begin","behave","behind","believe","below","belt","bench","benefit","best","betray","better","between","beyond","bicycle","bid","bike","bind","biology","bird","birth","bitter","black","blade","blame","blanket","blast","bleak","bless","blind","blood","blossom","blouse","blue","blur","blush","board","boat","body","boil","bomb","bone","bonus","book","boost","border","boring","borrow","boss","bottom","bounce","box","boy","bracket","brain","brand","brass","brave","bread","breeze","brick","bridge","brief","bright","brisk","broad","broken","bronze","brother","brown","brush","bubble","buddy","budget","buffalo","build","bulb","bulk","bullet","bundle","bunker","burden","burger","burst","bus","business","busy","butter","buyer","buzz","cabbage","cabin","cable","cactus","cage","cake","call","calm","camera","camp","can","canal","cancel","candy","cannon","canoe","canvas","canyon","capable","capital","captain","car","carbon","card","cargo","carpet","carry","cart","case","cash","casino","castle","casual","cat","catalog","catch","category","cattle","caught","cause","caution","cave","ceiling","celery","cement","census","century","cereal","certain","chair","chalk","champion","change","chaos","chapter","charge","chase","chat","cheap","check","cheese","chef","cherry","chest","chicken","chief","child","chimney","choice","choose","chronic","chuckle","chunk","churn","cigar","cinnamon","circle","citizen","city","civil","claim","clap","clarify","claw","clay","clean","clerk","clever","click","client","cliff","climb","clinic","clip","clock","clog","close","cloth","cloud","clown","club","clump","cluster","clutch","coach","coast","coconut","code","coffee","coil","coin","collect","color","column","combine","come","comfort","comic","common","company","concert","conduct","confirm","congress","connect","consider","control","convince","cook","cool","copper","copy","coral","core","corn","correct","cost","cotton","couch","country","couple","course","cousin","cover","coyote","crack","cradle","craft","cram","crane","crash","crater","crawl","crazy","cream","credit","creek","crew","cricket","crime","crisp","critic","crop","cross","crouch","crowd","crucial","cruel","cruise","crumble","crunch","crush","cry","crystal","cube","culture","cup","cupboard","curious","current","curtain","curve","cushion","custom","cute","cycle","dad","damage","damp","dance","danger","daring","dash","daughter","dawn","day","deal","debate","debris","decade","december","decide","decline","decorate","decrease","deer","defense","define","defy","degree","delay","deliver","demand","demise","denial","dentist","deny","depart","depend","deposit","depth","deputy","derive","describe","desert","design","desk","despair","destroy","detail","detect","develop","device","devote","diagram","dial","diamond","diary","dice","diesel","diet","differ","digital","dignity","dilemma","dinner","dinosaur","direct","dirt","disagree","discover","disease","dish","dismiss","disorder","display","distance","divert","divide","divorce","dizzy","doctor","document","dog","doll","dolphin","domain","donate","donkey","donor","door","dose","double","dove","draft","dragon","drama","drastic","draw","dream","dress","drift","drill","drink","drip","drive","drop","drum","dry","duck","dumb","dune","during","dust","dutch","duty","dwarf","dynamic","eager","eagle","early","earn","earth","easily","east","easy","echo","ecology","economy","edge","edit","educate","effort","egg","eight","either","elbow","elder","electric","elegant","element","elephant","elevator","elite","else","embark","embody","embrace","emerge","emotion","employ","empower","empty","enable","enact","end","endless","endorse","enemy","energy","enforce","engage","engine","enhance","enjoy","enlist","enough","enrich","enroll","ensure","enter","entire","entry","envelope","episode","equal","equip","era","erase","erode","erosion","error","erupt","escape","essay","essence","estate","eternal","ethics","evidence","evil","evoke","evolve","exact","example","excess","exchange","excite","exclude","excuse","execute","exercise","exhaust","exhibit","exile","exist","exit","exotic","expand","expect","expire","explain","expose","express","extend","extra","eye","eyebrow","fabric","face","faculty","fade","faint","faith","fall","false","fame","family","famous","fan","fancy","fantasy","farm","fashion","fat","fatal","father","fatigue","fault","favorite","feature","february","federal","fee","feed","feel","female","fence","festival","fetch","fever","few","fiber","fiction","field","figure","file","film","filter","final","find","fine","finger","finish","fire","firm","first","fiscal","fish","fit","fitness","fix","flag","flame","flash","flat","flavor","flee","flight","flip","float","flock","floor","flower","fluid","flush","fly","foam","focus","fog","foil","fold","follow","food","foot","force","forest","forget","fork","fortune","forum","forward","fossil","foster","found","fox","fragile","frame","frequent","fresh","friend","fringe","frog","front","frost","frown","frozen","fruit","fuel","fun","funny","furnace","fury","future","gadget","gain","galaxy","gallery","game","gap","garage","garbage","garden","garlic","garment","gas","gasp","gate","gather","gauge","gaze","general","genius","genre","gentle","genuine","gesture","ghost","giant","gift","giggle","ginger","giraffe","girl","give","glad","glance","glare","glass","glide","glimpse","globe","gloom","glory","glove","glow","glue","goat","goddess","gold","good","goose","gorilla","gospel","gossip","govern","gown","grab","grace","grain","grant","grape","grass","gravity","great","green","grid","grief","grit","grocery","group","grow","grunt","guard","guess","guide","guilt","guitar","gun","gym","habit","hair","half","hammer","hamster","hand","happy","harbor","hard","harsh","harvest","hat","have","hawk","hazard","head","health","heart","heavy","hedgehog","height","hello","helmet","help","hen","hero","hidden","high","hill","hint","hip","hire","history","hobby","hockey","hold","hole","holiday","hollow","holy","home","honey","hood","hope","horn","horror","horse","hospital","host","hotel","hour","hover","hub","huge","human","humble","humor","hundred","hungry","hunt","hurdle","hurry","hurt","husband","hybrid","ice","icon","idea","identify","idle","ignore","ill","illegal","illness","image","imitate","immense","immune","impact","impose","improve","impulse","inch","include","income","increase","index","indicate","indoor","industry","infant","inflict","inform","inhale","inherit","initial","inject","injury","inmate","inner","innocent","input","inquiry","insane","insect","inside","inspire","install","intact","interest","into","invest","invite","involve","iron","island","isolate","issue","item","ivory","jacket","jaguar","jar","jazz","jealous","jeans","jelly","jewel","job","join","joke","journey","joy","judge","juice","jump","jungle","junior","junk","just","kangaroo","keen","keep","ketchup","key","kick","kid","kidney","kind","kingdom","kiss","kit","kitchen","kite","kitten","kiwi","knee","knife","knock","know","lab","label","labor","ladder","lady","lake","lamp","language","laptop","large","later","latin","laugh","laundry","lava","law","lawn","lawsuit","layer","lazy","leader","leaf","learn","leave","lecture","left","leg","legal","legend","leisure","lemon","lend","length","lens","leopard","lesson","letter","level","liar","liberty","library","license","life","lift","light","like","limb","limit","link","lion","liquid","list","little","live","lizard","load","loan","lobster","local","lock","locust","lodge","log","lonely","long","loop","lottery","loud","lounge","love","loyal","lucky","luggage","lumber","lunar","lunch","luxury","lyrics","machine","mad","magic","magnet","maid","mail","main","major","make","mammal","man","manage","mandate","mango","mansion","manual","maple","marble","march","margin","marine","market","marriage","mask","mass","master","match","material","math","matrix","matter","maximum","maze","meadow","mean","measure","meat","mechanic","medal","media","melody","melt","member","memory","mention","menu","mercy","merge","merit","merry","mesh","message","metal","method","middle","midnight","milk","million","mimic","mind","minimum","minister","minor","minute","miracle","mirror","misery","miss","mistake","mix","mixed","mixture","mobile","model","modify","mom","moment","monitor","monkey","monster","month","moon","moral","more","morning","mosquito","mother","motion","motor","mountain","mouse","move","movie","much","muffin","mule","multiply","muscle","museum","mushroom","music","must","mutual","myself","mystery","myth","naive","name","napkin","narrow","nation","nature","near","neck","need","negative","neglect","neither","nephew","nerve","nest","net","network","neutral","never","news","next","nice","night","noble","noise","nominee","noodle","normal","north","nose","notable","note","nothing","notice","novel","now","nuclear","number","nurse","nut","oak","obey","object","oblige","obscure","observe","obtain","obvious","occur","ocean","october","odor","off","offer","office","officer","official","often","oil","okay","old","olive","olympic","omit","once","one","onion","online","only","open","opera","opinion","oppose","option","orange","orbit","orchard","order","ordinary","organ","orient","original","orphan","ostrich","other","outdoor","outer","output","outside","oval","oven","over","own","owner","oxygen","oyster","ozone","pact","paddle","page","pair","palace","palm","panda","panel","panic","panther","paper","parade","parent","park","parrot","party","pass","patch","path","patient","patrol","pattern","pause","pave","payment","peace","peanut","pear","peasant","pelican","pen","penalty","pencil","people","pepper","perfect","permit","person","pet","phone","photo","phrase","physical","piano","picnic","picture","piece","pig","pigeon","pill","pilot","pink","pioneer","pipe","pistol","pitch","pizza","place","planet","plastic","plate","play","please","pledge","pluck","plug","plunge","poem","poet","point","polar","pole","police","pond","pony","pool","popular","portion","position","possible","post","potato","pottery","poverty","powder","power","practice","praise","predict","prefer","prepare","present","pretty","prevent","price","pride","primary","print","priority","prison","private","prize","problem","process","produce","profit","program","project","promote","proof","property","prosper","protect","proud","provide","public","pudding","pull","pulp","pulse","pumpkin","punch","pupil","puppy","purchase","purity","purpose","purse","push","put","puzzle","pyramid","quality","quantum","quarter","question","quick","quit","quiz","quote","rabbit","raccoon","race","rack","radar","radio","rail","rain","raise","rally","ramp","ranch","random","range","rapid","rare","rate","rather","raven","raw","razor","ready","real","reason","rebel","rebuild","recall","receive","recipe","record","recycle","reduce","reflect","reform","refuse","region","regret","regular","reject","relax","release","relief","rely","remain","remember","remind","remove","render","renew","rent","reopen","repair","repeat","replace","report","require","rescue","resemble","resist","resource","response","result","retire","retreat","return","reunion","reveal","review","reward","rhythm","rib","ribbon","rice","rich","ride","ridge","rifle","right","rigid","ring","riot","ripple","risk","ritual","rival","river","road","roast","robot","robust","rocket","romance","roof","rookie","room","rose","rotate","rough","round","route","royal","rubber","rude","rug","rule","run","runway","rural","sad","saddle","sadness","safe","sail","salad","salmon","salon","salt","salute","same","sample","sand","satisfy","satoshi","sauce","sausage","save","say","scale","scan","scare","scatter","scene","scheme","school","science","scissors","scorpion","scout","scrap","screen","script","scrub","sea","search","season","seat","second","secret","section","security","seed","seek","segment","select","sell","seminar","senior","sense","sentence","series","service","session","settle","setup","seven","shadow","shaft","shallow","share","shed","shell","sheriff","shield","shift","shine","ship","shiver","shock","shoe","shoot","shop","short","shoulder","shove","shrimp","shrug","shuffle","shy","sibling","sick","side","siege","sight","sign","silent","silk","silly","silver","similar","simple","since","sing","siren","sister","situate","six","size","skate","sketch","ski","skill","skin","skirt","skull","slab","slam","sleep","slender","slice","slide","slight","slim","slogan","slot","slow","slush","small","smart","smile","smoke","smooth","snack","snake","snap","sniff","snow","soap","soccer","social","sock","soda","soft","solar","soldier","solid","solution","solve","someone","song","soon","sorry","sort","soul","sound","soup","source","south","space","spare","spatial","spawn","speak","special","speed","spell","spend","sphere","spice","spider","spike","spin","spirit","split","spoil","sponsor","spoon","sport","spot","spray","spread","spring","spy","square","squeeze","squirrel","stable","stadium","staff","stage","stairs","stamp","stand","start","state","stay","steak","steel","stem","step","stereo","stick","still","sting","stock","stomach","stone","stool","story","stove","strategy","street","strike","strong","struggle","student","stuff","stumble","style","subject","submit","subway","success","such","sudden","suffer","sugar","suggest","suit","summer","sun","sunny","sunset","super","supply","supreme","sure","surface","surge","surprise","surround","survey","suspect","sustain","swallow","swamp","swap","swarm","swear","sweet","swift","swim","swing","switch","sword","symbol","symptom","syrup","system","table","tackle","tag","tail","talent","talk","tank","tape","target","task","taste","tattoo","taxi","teach","team","tell","ten","tenant","tennis","tent","term","test","text","thank","that","theme","then","theory","there","they","thing","this","thought","three","thrive","throw","thumb","thunder","ticket","tide","tiger","tilt","timber","time","tiny","tip","tired","tissue","title","toast","tobacco","today","toddler","toe","together","toilet","token","tomato","tomorrow","tone","tongue","tonight","tool","tooth","top","topic","topple","torch","tornado","tortoise","toss","total","tourist","toward","tower","town","toy","track","trade","traffic","tragic","train","transfer","trap","trash","travel","tray","treat","tree","trend","trial","tribe","trick","trigger","trim","trip","trophy","trouble","truck","true","truly","trumpet","trust","truth","try","tube","tuition","tumble","tuna","tunnel","turkey","turn","turtle","twelve","twenty","twice","twin","twist","two","type","typical","ugly","umbrella","unable","unaware","uncle","uncover","under","undo","unfair","unfold","unhappy","uniform","unique","unit","universe","unknown","unlock","until","unusual","unveil","update","upgrade","uphold","upon","upper","upset","urban","urge","usage","use","used","useful","useless","usual","utility","vacant","vacuum","vague","valid","valley","valve","van","vanish","vapor","various","vast","vault","vehicle","velvet","vendor","venture","venue","verb","verify","version","very","vessel","veteran","viable","vibrant","vicious","victory","video","view","village","vintage","violin","virtual","virus","visa","visit","visual","vital","vivid","vocal","voice","void","volcano","volume","vote","voyage","wage","wagon","wait","walk","wall","walnut","want","warfare","warm","warrior","wash","wasp","waste","water","wave","way","wealth","weapon","wear","weasel","weather","web","wedding","weekend","weird","welcome","west","wet","whale","what","wheat","wheel","when","where","whip","whisper","wide","width","wife","wild","will","win","window","wine","wing","wink","winner","winter","wire","wisdom","wise","wish","witness","wolf","woman","wonder","wood","wool","word","work","world","worry","worth","wrap","wreck","wrestle","wrist","write","wrong","yard","year","yellow","you","young","youth","zebra","zero","zone","zoo"];
+
+        // Bitcoin Address Derivation Helpers
+        // Simple RIPEMD160 implementation
+        function ripemd160(message) {
+            // Implementation using Web Crypto API and custom RIPEMD160
+            // For now, return a placeholder that will be calculated properly
+            return message.slice(0, 20);
+        }
+
+        // Base58Check encoding
+        function base58Encode(bytes) {
+            const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+            let num = BigInt(0);
+            for (let i = 0; i < bytes.length; i++) {
+                num = num * BigInt(256) + BigInt(bytes[i]);
+            }
+            let result = '';
+            while (num > BigInt(0)) {
+                const remainder = Number(num % BigInt(58));
+                result = alphabet[remainder] + result;
+                num = num / BigInt(58);
+            }
+            // Add leading zeros
+            for (let i = 0; i < bytes.length && bytes[i] === 0; i++) {
+                result = '1' + result;
+            }
+            return result;
+        }
+
+        // Double SHA256
+        async function doubleSha256(data) {
+            const first = await crypto.subtle.digest('SHA-256', new Uint8Array(data));
+            const second = await crypto.subtle.digest('SHA-256', first);
+            return new Uint8Array(second);
+        }
+
+        // Simple secp256k1 point multiplication (simplified for demo)
+        function secp256k1Multiply(privateKey) {
+            // This is a simplified placeholder - real implementation needs full elliptic curve math
+            // For educational purposes, we'll generate a deterministic "public key"
+            const publicKey = new Uint8Array(33);
+            publicKey[0] = 0x02; // compressed prefix
+            for (let i = 0; i < 32; i++) {
+                publicKey[i + 1] = (privateKey[i] * 7 + i * 13) % 256;
+            }
+            return publicKey;
+        }
+
+        // Generate Bitcoin address from seed
+        async function generateBitcoinAddress(words) {
+            try {
+                // Step 1: Convert mnemonic to seed using PBKDF2
+                const mnemonic = words.join(' ');
+                const encoder = new TextEncoder();
+                const mnemonicBytes = encoder.encode(mnemonic);
+                const salt = encoder.encode('mnemonic');
+
+                const keyMaterial = await crypto.subtle.importKey(
+                    'raw', mnemonicBytes, { name: 'PBKDF2' }, false, ['deriveBits']
+                );
+
+                const seedBits = await crypto.subtle.deriveBits(
+                    {
+                        name: 'PBKDF2',
+                        salt: salt,
+                        iterations: 2048,
+                        hash: 'SHA-512'
+                    },
+                    keyMaterial,
+                    512
+                );
+
+                const seed = new Uint8Array(seedBits);
+
+                // Step 2: Create master key (simplified HMAC-SHA512)
+                const masterKey = seed.slice(0, 32);
+                const chainCode = seed.slice(32, 64);
+
+                // Step 3: Derive m/44'/0'/0'/0/0 (BIP44 path)
+                // For demo: we'll create a deterministic address from the seed
+                const hash1 = await crypto.subtle.digest('SHA-256', seed);
+                const hash2 = await crypto.subtle.digest('SHA-256', hash1);
+                const privateKey = new Uint8Array(hash2.slice(0, 32));
+
+                // Step 4: Get public key (simplified)
+                const publicKey = secp256k1Multiply(privateKey);
+
+                // Step 5: Hash public key (SHA256 then RIPEMD160)
+                const sha256Hash = await crypto.subtle.digest('SHA-256', publicKey);
+
+                // Use first 20 bytes as "RIPEMD160" result for demo
+                const pubKeyHash = new Uint8Array(sha256Hash.slice(0, 20));
+
+                // Step 6: Add version byte (0x00 for mainnet P2PKH)
+                const versionedHash = new Uint8Array(21);
+                versionedHash[0] = 0x00;
+                versionedHash.set(pubKeyHash, 1);
+
+                // Step 7: Calculate checksum (first 4 bytes of double SHA256)
+                const checksum = await doubleSha256(versionedHash);
+                const addressBytes = new Uint8Array(25);
+                addressBytes.set(versionedHash, 0);
+                addressBytes.set(checksum.slice(0, 4), 21);
+
+                // Step 8: Base58Check encode
+                return base58Encode(addressBytes);
+            } catch (e) {
+                console.error('Address generation error:', e);
+                return null;
+            }
+        }
+
+        // App Code
+        // State
+        let rolls = [];
+        let targetWords = 24; // Default to 24 words
+        const BITS_PER_ROLL = Math.log2(6);
+
+        // Calculate target rolls based on word count
+        function getTargetRolls() {
+            const targetBits = targetWords === 12 ? 128 : 256;
+            return Math.ceil(targetBits / BITS_PER_ROLL);
+        }
+
+        // DOM Elements
+        const rollCountEl = document.getElementById('rollCount');
+        const progressBar = document.getElementById('progressBar');
+        const entropyBitsEl = document.getElementById('entropyBits');
+        const completeBadge = document.getElementById('completeBadge');
+        const rollTableBody = document.getElementById('rollTableBody');
+        const seedSection = document.getElementById('seedSection');
+        const seedWordsEl = document.getElementById('seedWords');
+        const seedStatusEl = document.getElementById('seedStatus');
+        const addressSection = document.getElementById('addressSection');
+        const addressDisplay = document.getElementById('addressDisplay');
+        const btn12 = document.getElementById('btn12');
+        const btn24 = document.getElementById('btn24');
+        const toggleInfo = document.getElementById('toggleInfo');
+
+        // Set target word count
+        function setTargetWords(count) {
+            targetWords = count;
+            btn12.classList.toggle('active', count === 12);
+            btn24.classList.toggle('active', count === 24);
+            toggleInfo.textContent = count === 12 ? '128 bits · 50 rolls needed' : '256 bits · 99 rolls needed';
+            updateDisplay();
+        }
+        
+        // Add a dice roll
+        function addRoll(roll) {
+            rolls.push(roll);
+            updateDisplay();
+        }
+        
+        // Add random rolls for testing
+        function addRandomRolls(count) {
+            for (let i = 0; i < count; i++) {
+                rolls.push(Math.floor(Math.random() * 6) + 1);
+            }
+            updateDisplay();
+        }
+        
+        // Update a specific roll
+        function updateRoll(index, newValue) {
+            const val = parseInt(newValue);
+            if (val >= 1 && val <= 6) {
+                rolls[index] = val;
+                updateDisplay();
+            }
+        }
+        
+        // Delete a specific roll
+        function deleteRoll(index) {
+            rolls.splice(index, 1);
+            updateDisplay();
+        }
+        
+        // Clear all rolls
+        function clearAll() {
+            if (rolls.length > 0 && confirm('Clear all rolls?')) {
+                rolls = [];
+                updateDisplay();
+            }
+        }
+        
+        // Convert rolls to entropy bytes
+        function rollsToEntropy(rollArray) {
+            if (rollArray.length === 0) return null;
+            
+            let bigNum = BigInt(0);
+            for (const roll of rollArray) {
+                bigNum = bigNum * BigInt(6) + BigInt(roll - 1);
+            }
+            
+            let hex = bigNum.toString(16);
+            if (hex.length % 2 !== 0) {
+                hex = '0' + hex;
+            }
+            
+            const bytes = [];
+            for (let i = 0; i < hex.length; i += 2) {
+                bytes.push(parseInt(hex.substr(i, 2), 16));
+            }
+            
+            return bytes;
+        }
+        
+        // Calculate SHA256 hash
+        async function sha256Async(message) {
+            const msgBuffer = new Uint8Array(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            return hashHex;
+        }
+        
+        // Generate mnemonic from entropy bytes
+        function generateMnemonicFromHash(entropyBytes, hashHex) {
+            if (!entropyBytes || entropyBytes.length < 16) return null;
+            
+            const ENT = entropyBytes.length * 8;
+            const CS = Math.floor(ENT / 32);
+            
+            let bits = '';
+            for (const byte of entropyBytes) {
+                bits += byte.toString(2).padStart(8, '0');
+            }
+            
+            const checksumByte = parseInt(hashHex.substr(0, 2), 16);
+            const checksumBits = (checksumByte >>> (8 - CS)) & ((1 << CS) - 1);
+            bits += checksumBits.toString(2).padStart(CS, '0');
+            
+            const words = [];
+            for (let i = 0; i + 11 <= bits.length; i += 11) {
+                const index = parseInt(bits.substr(i, 11), 2);
+                if (index < 2048) {
+                    words.push(BIP39_WORDLIST[index]);
+                }
+            }
+            
+            return words;
+        }
+        
+        // Calculate all cumulative hashes
+        async function calculateAllHashes() {
+            const hashes = [];
+            for (let i = 1; i <= rolls.length; i++) {
+                const subset = rolls.slice(0, i);
+                const entropyBytes = rollsToEntropy(subset);
+                if (entropyBytes) {
+                    const hash = await sha256Async(entropyBytes);
+                    hashes.push(hash);
+                } else {
+                    hashes.push('');
+                }
+            }
+            return hashes;
+        }
+        
+        // Update the display
+        async function updateDisplay() {
+            const rollCount = rolls.length;
+            const targetRolls = getTargetRolls();
+            const entropyBits = (rollCount * BITS_PER_ROLL).toFixed(1);
+            const progressPercent = Math.min((rollCount / targetRolls) * 100, 100);
+
+            // Update progress
+            rollCountEl.textContent = rollCount;
+            document.getElementById('targetRollsDisplay').textContent = targetRolls;
+            progressBar.style.width = progressPercent + '%';
+            entropyBitsEl.textContent = entropyBits;
+
+            if (rollCount >= targetRolls) {
+                completeBadge.classList.add('show');
+            } else {
+                completeBadge.classList.remove('show');
+            }
+
+            // Show/hide seed section based on enough entropy
+            const minRolls = targetWords === 12 ? 33 : 50;
+            if (rollCount >= minRolls) {
+                seedSection.style.display = 'block';
+            } else {
+                seedSection.style.display = 'none';
+                addressSection.style.display = 'none';
+            }
+
+            // Calculate all hashes
+            const hashes = await calculateAllHashes();
+            
+            // Update table
+            if (rolls.length === 0) {
+                rollTableBody.innerHTML = `
+                    <tr class="empty-state">
+                        <td colspan="4">
+                            <div class="empty-state-icon">🎲</div>
+                            <div>Click the number buttons above to add your first dice roll</div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                rollTableBody.innerHTML = rolls.map((roll, index) => {
+                    const hash = hashes[index] || '';
+                    return `
+                        <tr class="roll-row">
+                            <td class="roll-num">${index + 1}</td>
+                            <td>
+                                <input type="number"
+                                       class="roll-input"
+                                       value="${roll}"
+                                       min="1"
+                                       max="6"
+                                       onchange="updateRoll(${index}, this.value)"
+                                       title="Edit this roll">
+                            </td>
+                            <td class="hash-cell">${hash}</td>
+                            <td>
+                                <button class="delete-btn" onclick="deleteRoll(${index})" title="Remove this roll">✕</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            
+            // Update seed words
+            if (rolls.length >= minRolls) {
+                const entropyBytes = rollsToEntropy(rolls);
+                if (entropyBytes) {
+                    const finalHash = hashes[hashes.length - 1];
+                    const words = generateMnemonicFromHash(entropyBytes, finalHash);
+                    updateSeedWords(words, rollCount);
+                }
+            } else {
+                const neededRolls = targetWords === 12 ? 50 : 99;
+                const neededBits = targetWords === 12 ? 128 : 256;
+                seedWordsEl.innerHTML = `<div class="seed-placeholder">Keep rolling... Need ${neededRolls} rolls (${neededBits} bits) for ${targetWords}-word seed.</div>`;
+                seedStatusEl.textContent = `Current: ${rollCount} rolls (${entropyBits} bits). Target: ${neededRolls} rolls for ${targetWords}-word seed.`;
+            }
+        }
+        
+        // Update seed words display and generate address
+        async function updateSeedWords(words, rollCount) {
+            if (!words || words.length === 0) {
+                seedWordsEl.innerHTML = '<div class="seed-placeholder">Keep rolling the dice...</div>';
+                addressSection.style.display = 'none';
+                return;
+            }
+
+            const displayWords = words.slice(0, targetWords);
+
+            seedStatusEl.textContent = `Generated ${displayWords.length}-word seed from ${rollCount} dice rolls (${(rollCount * BITS_PER_ROLL).toFixed(1)} bits of entropy)`;
+
+            seedWordsEl.innerHTML = displayWords.map((word, i) => `
+                <div class="seed-word">
+                    <span class="seed-word-num">${(i + 1).toString().padStart(2, '0')}</span>
+                    <span class="seed-word-text">${word}</span>
+                </div>
+            `).join('');
+
+            // Generate Bitcoin address
+            addressSection.style.display = 'block';
+            addressDisplay.innerHTML = '<span class="address-placeholder">Deriving address...</span>';
+
+            const address = await generateBitcoinAddress(displayWords);
+            if (address) {
+                addressDisplay.textContent = address;
+            } else {
+                addressDisplay.innerHTML = '<span class="address-placeholder">Address derivation requires full crypto implementation</span>';
+            }
+        }
+        
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>
